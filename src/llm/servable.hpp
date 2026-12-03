@@ -195,16 +195,24 @@ enum class ChatTemplateSource {
     GENAI_TOKENIZER,
 };
 
+enum class ModelsFormat {
+    NONE,
+    IR,
+    GGUF
+};
+
 struct GenAiServableProperties {
     // General configuration
     std::string modelsPath;
     ov::genai::GenerationConfig baseGenerationConfig;
     std::string toolParserName;
     std::string reasoningParserName;
+    std::string contentParserName;
     std::string device;
     ov::AnyMap pluginConfig;
     ov::AnyMap tokenizerPluginConfig;
     bool enableToolGuidedGeneration = false;
+    ModelsFormat modelsFormat = ModelsFormat::NONE;
     ChatTemplateEngine chatTemplateEngine = ChatTemplateEngine::NONE;
     ChatTemplateStatus chatTemplateStatus = ChatTemplateStatus::NOT_CHECKED;
     ChatTemplateSource chatTemplateSource = ChatTemplateSource::NONE;
@@ -264,8 +272,7 @@ public:
 
     // Override to reject endpoints not supported by this servable.
     // Called after endpoint is determined. Return non-OK to reject.
-    virtual absl::Status validateEndpoint(Endpoint endpoint) const {
-        (void)endpoint;
+    virtual absl::Status validateEndpoint(Endpoint) const {
         return absl::OkStatus();
     }
 

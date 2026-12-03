@@ -26,6 +26,8 @@ import pytest
 @pytest.mark.parametrize(
     ("service_path", "request_path"),
     [
+        ("/v1", "/v1/embeddings"),
+        ("/v1/embeddings", "/v1/embeddings"),
         ("/v3/embeddings", "/v3/embeddings"),
         ("/proxy/v3/embeddings/", "/proxy/v3/embeddings"),
         ("/proxy/v3/", "/proxy/v3/embeddings"),
@@ -34,6 +36,8 @@ import pytest
 def test_compare_results_service_url(monkeypatch, capsys, service_path, request_path):
     # Use a fixed reference embedding so the CLI can run without a model download.
     hidden_state = np.array([[[1.0, 0.0]]], dtype=np.float32)
+    normalized_embeddings = Mock()
+    normalized_embeddings.float.return_value.numpy.return_value = hidden_state[:, 0]
     monkeypatch.setitem(
         sys.modules,
         "transformers",
@@ -52,18 +56,13 @@ def test_compare_results_service_url(monkeypatch, capsys, service_path, request_
     )
     monkeypatch.setitem(
         sys.modules,
-        "optimum.intel",
-        SimpleNamespace(OVModelForFeatureExtraction=None, OVSentenceTransformer=None),
-    )
-    monkeypatch.setitem(
-        sys.modules,
         "torch",
         SimpleNamespace(
             no_grad=nullcontext,
             nn=SimpleNamespace(
                 functional=SimpleNamespace(
-                    normalize=lambda embeddings, **kwargs: embeddings
-                )
+                    normalize=Mock(return_value=normalized_embeddings),
+                ),
             ),
         ),
     )
